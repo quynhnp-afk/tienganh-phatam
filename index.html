@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện Phát Âm Tiếng Anh - Chủ Đề Môi Trường</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #eef7f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .app-container {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        h1 {
+            color: #2e7d32;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .word-card {
+            background: #f1f8e9;
+            border: 2px solid #a5d6a7;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .word-en {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1b5e20;
+            margin-bottom: 5px;
+        }
+        .word-phonetic {
+            font-size: 18px;
+            color: #558b2f;
+            margin-bottom: 5px;
+        }
+        .word-vi {
+            font-size: 16px;
+            color: #666;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-listen {
+            background-color: #81c784;
+            color: white;
+        }
+        .btn-listen:hover { background-color: #66bb6a; }
+        
+        .btn-record {
+            background-color: #e53935;
+            color: white;
+        }
+        .btn-record:hover { background-color: #d32f2f; }
+        .btn-record.recording {
+            animation: pulse 1.2s infinite;
+            background-color: #b71c1c;
+        }
+
+        .btn-next {
+            background-color: #2196f3;
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-next:hover { background-color: #1e88e5; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .result-box {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .score {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .transcript {
+            font-size: 14px;
+            color: #555;
+        }
+        .good { background-color: #e8f5e9; color: #2e7d32; }
+        .average { background-color: #fffde7; color: #f57f17; }
+        .bad { background-color: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>🌱 English Pronunciation Practice</h1>
+    <p style="color: #666; font-size: 14px; margin-top: -10px;">Chủ đề: Môi Trường (Mỹ - en-US)</p>
+
+    <div class="word-card">
+        <div class="word-en" id="targetWord">Environment</div>
+        <div class="word-phonetic" id="targetPhonetic">/ɪnˈvaɪ.rən.mənt/</div>
+        <div class="word-vi" id="targetVi">Môi trường</div>
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-listen" onclick="playNativeAudio()">🔊 Nghe mẫu</button>
+        <button class="btn-record" id="recordBtn" onclick="toggleRecording()">🎙️ Nói</button>
+    </div>
+
+    <div id="resultBox" class="result-box">
+        <div class="score" id="scoreText">0%</div>
+        <div class="transcript" id="transcriptText">Máy nghe được: "-"</div>
+    </div>
+
+    <br>
+    <button class="btn-next" onclick="nextWord()">Từ tiếp theo ➔</button>
+</div>
+
+<script>
+    // Danh sách từ vựng đơn giản về Môi trường (Chuẩn Anh - Mỹ)
+    const vocabulary = [
+        { en: "Tree", phonetic: "/triː/", vi: "Cây xanh" },
+        { en: "Clean", phonetic: "/kliːn/", vi: "Sạch sẻ" },
+        { en: "Water", phonetic: "/ˈwɑː.t̬ɚ/", vi: "Nước" },
+        { en: "Earth", phonetic: "/ɝːθ/", vi: "Trái Đất" },
+        { en: "Plant", phonetic: "/plænt/", vi: "Thực vật / Trồng cây" },
+        { en: "Forest", phonetic: "/ˈfɔːr.ɪst/", vi: "Khu rừng" },
+        { en: "Recycle", phonetic: "/ˌriːˈsaɪ.kəl/", vi: "Tái chế" },
+        { en: "Plastic", phonetic: "/ˈplæs.tɪk/", vi: "Nhựa" },
+        { en: "Protect", phonetic: "/prəˈtekt/", vi: "Bảo vệ" },
+        { en: "Green", phonetic: "/ɡriːn/", vi: "Xanh lá / Thân thiện môi trường" }
+    ];
+
+    let currentIndex = 0;
+    let isRecording = false;
+
+    // Khoản khởi tạo Web Speech Recognition (Google Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US'; // Thiết lập giọng chuẩn Anh-Mỹ
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = function(event) {
+            const userSpoken = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+            evaluatePronunciation(userSpoken);
+        };
+
+        recognition.onerror = function(event) {
+            alert("Không thể nhận diện giọng nói. Lỗi: " + event.error);
+            stopRecordingUI();
+        };
+
+        recognition.onend = function() {
+            stopRecordingUI();
+        };
+    } else {
+        alert("Trình duyệt của bạn không hỗ trợ Web Speech API. Hãy dùng Google Chrome hoặc Microsoft Edge.");
+    }
+
+    // Tải thông tin từ vựng hiện tại
+    function loadWord() {
+        const item = vocabulary[currentIndex];
+        document.getElementById('targetWord').textContent = item.en;
+        document.getElementById('targetPhonetic').textContent = item.phonetic;
+        document.getElementById('targetVi').textContent = item.vi;
+        document.getElementById('resultBox').style.display = 'none';
+    }
+
+    // Phát âm chuẩn Anh - Mỹ bằng SpeechSynthesis
+    function playNativeAudio() {
+        const text = vocabulary[currentIndex].en;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US'; // Giọng Mỹ
+        utterance.rate = 0.8; // Tốc độ nói vừa phải cho học sinh dễ nghe
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // Bật / Tắt ghi âm
+    function toggleRecording() {
+        if (!recognition) return;
+
+        if (!isRecording) {
+            recognition.start();
+            isRecording = true;
+            const btn = document.getElementById('recordBtn');
+            btn.classList.add('recording');
+            btn.innerHTML = '🛑 Đang nghe...';
+        } else {
+            recognition.stop();
+            stopRecordingUI();
+        }
+    }
+
+    function stopRecordingUI() {
+        isRecording = false;
+        const btn = document.getElementById('recordBtn');
+        btn.classList.remove('recording');
+        btn.innerHTML = '🎙️ Nói';
+    }
+
+    // Thuật toán so sánh chuỗi (Levenshtein Distance) để tính điểm phát âm
+    function levenshteinDistance(a, b) {
+        const matrix = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+        for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
+        for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
+
+        for (let i = 1; i <= a.length; i++) {
+            for (let j = 1; j <= b.length; j++) {
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j] + 1,
+                    matrix[i][j - 1] + 1,
+                    matrix[i - 1][j - 1] + cost
+                );
+            }
+        }
+        return matrix[a.length][b.length];
+    }
+
+    // Chấm điểm phát âm
+    function evaluatePronunciation(userSpoken) {
+        const target = vocabulary[currentIndex].en.toLowerCase().trim();
+        const spoken = userSpoken.toLowerCase().trim();
+
+        // Tính độ tương đồng giữa từ mẫu và từ học sinh đọc
+        const distance = levenshteinDistance(target, spoken);
+        const maxLength = Math.max(target.length, spoken.length);
+        let similarity = ((maxLength - distance) / maxLength) * 100;
+        
+        if (similarity < 0) similarity = 0;
+        const score = Math.round(similarity);
+
+        // Hiển thị kết quả
+        const resultBox = document.getElementById('resultBox');
+        const scoreText = document.getElementById('scoreText');
+        const transcriptText = document.getElementById('transcriptText');
+
+        resultBox.style.display = 'block';
+        transcriptText.textContent = `Bạn đã nói: "${userSpoken}"`;
+        scoreText.textContent = `${score} điểm`;
+
+        resultBox.className = 'result-box';
+        if (score >= 80) {
+            resultBox.classList.add('good');
+            scoreText.textContent += " 🎉 Xuất sắc!";
+        } else if (score >= 50) {
+            resultBox.classList.add('average');
+            scoreText.textContent += " 👍 Khá tốt, cố gắng hơn!";
+        } else {
+            resultBox.classList.add('bad');
+            scoreText.textContent += " 💡 Hãy thử lại nhé!";
+        }
+    }
+
+    // Chuyển sang từ tiếp theo
+    function nextWord() {
+        currentIndex = (currentIndex + 1) % vocabulary.length;
+        loadWord();
+    }
+
+    // Khởi chạy khi mở trang
+    loadWord();
+</script>
+
+</body>
+</html>
